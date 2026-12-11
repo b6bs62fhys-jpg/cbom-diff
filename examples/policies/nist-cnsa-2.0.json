@@ -1,0 +1,50 @@
+{
+  "schema": "cbom-diff/policy/v1",
+  "name": "nist-cnsa-2.0",
+  "description": "NSA CNSA 2.0: only AES-256, SHA-384/512, ML-KEM-1024, ML-DSA-87, SLH-DSA, LMS and XMSS; TLS 1.3 with ML-KEM-1024.",
+  "references": [
+    "NSA Commercial National Security Algorithm Suite 2.0 (CNSA 2.0)",
+    "NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), SP 800-208 (LMS/XMSS)"
+  ],
+  "classification": true,
+  "allowed": [
+    "AES-256*",
+    "SHA-384",
+    "SHA-512",
+    "SHA2-384",
+    "SHA2-512",
+    "HMAC-SHA-384",
+    "HMAC-SHA-512",
+    "HMAC-SHA2-384",
+    "HMAC-SHA2-512",
+    "ML-KEM-1024*",
+    "KYBER-1024*",
+    "ML-DSA-87*",
+    "DILITHIUM-5*",
+    "SLH-DSA*",
+    "SPHINCS+*",
+    "LMS*",
+    "HSS*",
+    "XMSS*"
+  ],
+  "forbidden_modes": [
+    "ECB"
+  ],
+  "forbidden_paddings": [
+    "PKCS1V15"
+  ],
+  "min_tls_version": "1.3",
+  "tls_require_pqc_group": true,
+  "tls_allowed_groups": [
+    "*MLKEM1024*",
+    "*ML-KEM-1024*"
+  ],
+  "tls_allowed_cipher_suites": [
+    "TLS_AES_256_GCM_SHA384"
+  ],
+  "severity_overrides": {
+    "CBOM-QV-ALG": "high",
+    "CBOM-TLS-NO-PQC-GROUP": "high"
+  },
+  "remediation_profile": "cnsa"
+}

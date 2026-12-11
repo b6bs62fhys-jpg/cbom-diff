@@ -1,0 +1,178 @@
+name: "cbom-diff"
+description: "Diff two CycloneDX 1.6/1.7 CBOMs: PQC readiness, BSI TR-02102 / CNSA 2.0 policies, quantum-readiness score, SARIF and PR report."
+author: "cbom-diff contributors"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  baseline:
+    description: "Path to the baseline CBOM (e.g. generated from the target branch)."
+    required: true
+  current:
+    description: "Path to the current CBOM (e.g. generated from the PR head)."
+    required: true
+  policy:
+    description: "Policy profile: default, bsi-tr-02102, nist-cnsa-2.0 or custom."
+    required: false
+    default: "default"
+  policy-file:
+    description: "Custom JSON policy file (sets the profile to custom)."
+    required: false
+    default: ""
+  fail-on-regression:
+    description: "Fail if quantum-vulnerable or broken algorithms were added."
+    required: false
+    default: "true"
+  fail-on-broken:
+    description: "Fail if broken legacy algorithms were added."
+    required: false
+    default: "false"
+  fail-on-policy:
+    description: "Fail on new policy findings at or above fail-severity."
+    required: false
+    default: "false"
+  fail-severity:
+    description: "Minimum severity for fail-on-policy: low, medium, high or critical."
+    required: false
+    default: "high"
+  min-score:
+    description: "Fail if the current quantum-readiness score is below this value (0-100). Empty = off."
+    required: false
+    default: ""
+  fail-on-score-drop:
+    description: "Fail if the quantum-readiness score decreased."
+    required: false
+    default: "false"
+  output-dir:
+    description: "Directory for cbom-diff.json, cbom-diff.sarif and cbom-diff.md."
+    required: false
+    default: "cbom-diff-report"
+  upload-sarif:
+    description: "Upload the SARIF report to GitHub code scanning (needs security-events: write)."
+    required: false
+    default: "true"
+  step-summary:
+    description: "Append the Markdown report to the job summary."
+    required: false
+    default: "true"
+  python-version:
+    description: "Python version used to run cbom-diff."
+    required: false
+    default: "3.12"
+
+outputs:
+  exit-code:
+    description: "cbom-diff exit code (0 ok, 1 gate violation, 2 error)."
+    value: ${{ steps.run.outputs.exit-code }}
+  score:
+    description: "Current quantum-readiness score (0-100)."
+    value: ${{ steps.run.outputs.score }}
+  score-delta:
+    description: "Score delta current - baseline."
+    value: ${{ steps.run.outputs.score-delta }}
+  new-findings:
+    description: "Number of new policy findings."
+    value: ${{ steps.run.outputs.new-findings }}
+  json-file:
+    description: "Path of the JSON report."
+    value: ${{ steps.run.outputs.json-file }}
+  sarif-file:
+    description: "Path of the SARIF report."
+    value: ${{ steps.run.outputs.sarif-file }}
+  markdown-file:
+    description: "Path of the Markdown report (ready to post as PR comment)."
+    value: ${{ steps.run.outputs.markdown-file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install cbom-diff
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: python -m pip install --disable-pip-version-check --quiet "$ACTION_PATH"
+
+    - name: Run cbom-diff
+      id: run
+      shell: bash
+      env:
+        IN_BASELINE: ${{ inputs.baseline }}
+        IN_CURRENT: ${{ inputs.current }}
+        IN_POLICY: ${{ inputs.policy }}
+        IN_POLICY_FILE: ${{ inputs.policy-file }}
+        IN_FAIL_REGRESSION: ${{ inputs.fail-on-regression }}
+        IN_FAIL_BROKEN: ${{ inputs.fail-on-broken }}
+        IN_FAIL_POLICY: ${{ inputs.fail-on-policy }}
+        IN_FAIL_SEVERITY: ${{ inputs.fail-severity }}
+        IN_MIN_SCORE: ${{ inputs.min-score }}
+        IN_FAIL_SCORE_DROP: ${{ inputs.fail-on-score-drop }}
+        IN_OUTPUT_DIR: ${{ inputs.output-dir }}
+      run: |
+        set -u
+        mkdir -p "$IN_OUTPUT_DIR"
+        json="$IN_OUTPUT_DIR/cbom-diff.json"
+        sarif="$IN_OUTPUT_DIR/cbom-diff.sarif"
+        md="$IN_OUTPUT_DIR/cbom-diff.md"
+
+        args=("$IN_BASELINE" "$IN_CURRENT" --format text
+              --json-output "$json" --sarif-output "$sarif" --markdown-output "$md")
+        if [ -n "$IN_POLICY_FILE" ]; then
+          args+=(--policy custom --policy-file "$IN_POLICY_FILE")
+        else
+          args+=(--policy "$IN_POLICY")
+        fi
+        [ "$IN_FAIL_REGRESSION" = "true" ] && args+=(--fail-on-regression)
+        [ "$IN_FAIL_BROKEN" = "true" ] && args+=(--fail-on-broken)
+        [ "$IN_FAIL_POLICY" = "true" ] && args+=(--fail-on-policy --fail-severity "$IN_FAIL_SEVERITY")
+        [ -n "$IN_MIN_SCORE" ] && args+=(--min-score "$IN_MIN_SCORE")
+        [ "$IN_FAIL_SCORE_DROP" = "true" ] && args+=(--fail-on-score-drop)
+
+        set +e
+        cbom-diff "${args[@]}"
+        rc=$?
+        set -e
+
+        echo "exit-code=$rc" >> "$GITHUB_OUTPUT"
+        echo "json-file=$json" >> "$GITHUB_OUTPUT"
+        echo "sarif-file=$sarif" >> "$GITHUB_OUTPUT"
+        echo "markdown-file=$md" >> "$GITHUB_OUTPUT"
+        if [ -f "$json" ]; then
+          python - "$json" >> "$GITHUB_OUTPUT" <<'PY'
+        import json, sys
+        data = json.load(open(sys.argv[1], encoding="utf-8"))
+        print(f"score={data['current_score']}")
+        print(f"score-delta={data['score_delta']}")
+        print(f"new-findings={data['findings_summary']['new']}")
+        PY
+        fi
+
+    - name: Job summary
+      if: ${{ always() && inputs.step-summary == 'true' && steps.run.outputs.markdown-file != '' }}
+      shell: bash
+      env:
+        MD_FILE: ${{ steps.run.outputs.markdown-file }}
+      run: |
+        if [ -f "$MD_FILE" ]; then cat "$MD_FILE" >> "$GITHUB_STEP_SUMMARY"; fi
+
+    - name: Upload SARIF to code scanning
+      if: ${{ always() && inputs.upload-sarif == 'true' && steps.run.outputs.exit-code != '2' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.run.outputs.sarif-file }}
+        category: cbom-diff
+
+    - name: Enforce gate
+      shell: bash
+      env:
+        RC: ${{ steps.run.outputs.exit-code }}
+      run: |
+        if [ "$RC" != "0" ]; then
+          echo "::error title=cbom-diff::cbom-diff exited with code $RC (1 = gate violation, 2 = input error)"
+          exit "$RC"
+        fi

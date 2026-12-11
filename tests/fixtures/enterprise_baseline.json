@@ -1,0 +1,270 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-000000000001",
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "app",
+      "name": "payment-gateway",
+      "version": "4.1.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:generic/openssl@3.0.13",
+      "name": "openssl",
+      "version": "3.0.13"
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/rsa-2048-oaep",
+      "name": "RSA-OAEP",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "2048",
+          "padding": "oaep"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/payments/envelope.py",
+            "line": 31
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/sha256-rsa",
+      "name": "SHA256withRSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/tls/certs.py",
+            "line": 12
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/aes-256-cbc",
+      "name": "AES-256-CBC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "mode": "cbc"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/storage/vault.py",
+            "line": 88
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/hmac-sha256",
+      "name": "HMAC-SHA256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/storage/vault.py",
+            "line": 90
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/sha1",
+      "name": "SHA-1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/legacy/checksum.py",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/ecdh-p256",
+      "name": "ECDH",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "curve": "secp256r1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/tls/server.py",
+            "line": 40
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/md5",
+      "name": "MD5",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/3des",
+      "name": "3DES",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key/server-rsa",
+      "name": "server-rsa-key",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "state": "active",
+          "size": 2048,
+          "algorithmRef": "alg/rsa-2048-oaep"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/keys/server.pem"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "cert/api",
+      "name": "api.acme.example",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=api.acme.example",
+          "issuerName": "CN=ACME Issuing CA 2",
+          "notValidBefore": "2025-06-01T00:00:00Z",
+          "notValidAfter": "2027-06-01T00:00:00Z",
+          "signatureAlgorithmRef": "alg/sha256-rsa",
+          "subjectPublicKeyRef": "key/server-rsa",
+          "certificateFormat": "X.509",
+          "certificateExtension": "crt"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/certs/api.crt"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "proto/tls-api",
+      "name": "TLS",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2",
+          "cipherSuites": [
+            {
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+            },
+            {
+              "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+            }
+          ],
+          "tlsGroups": [
+            "x25519",
+            "secp256r1"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/nginx/api.conf"
+          }
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "app",
+      "dependsOn": [
+        "pkg:generic/openssl@3.0.13",
+        "alg/rsa-2048-oaep",
+        "alg/aes-256-cbc",
+        "alg/hmac-sha256",
+        "alg/sha1",
+        "alg/ecdh-p256",
+        "proto/tls-api",
+        "cert/api",
+        "key/server-rsa"
+      ]
+    },
+    {
+      "ref": "pkg:generic/openssl@3.0.13",
+      "provides": [
+        "alg/md5",
+        "alg/3des",
+        "alg/ecdh-p256",
+        "alg/sha256-rsa"
+      ]
+    },
+    {
+      "ref": "proto/tls-api",
+      "dependsOn": [
+        "alg/ecdh-p256"
+      ]
+    }
+  ]
+}

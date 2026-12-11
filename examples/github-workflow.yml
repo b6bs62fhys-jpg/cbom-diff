@@ -1,0 +1,58 @@
+# Example: gate pull requests on cryptographic regressions.
+#
+# Assumes your build produces a CycloneDX 1.6 CBOM (e.g. with an SCA / CBOM
+# generator) at cbom.json. The workflow creates one CBOM for the PR base and
+# one for the PR head, compares them and
+#   * uploads SARIF so new findings appear as code scanning annotations,
+#   * writes a Markdown report to the job summary and as a sticky PR comment,
+#   * fails the check on regressions / BSI TR-02102 violations.
+name: CBOM diff
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write   # SARIF upload
+  pull-requests: write     # PR comment
+
+jobs:
+  cbom-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR head
+        uses: actions/checkout@v4
+
+      - name: Check out PR base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+
+      # Replace these two steps with your CBOM generator.
+      - name: Generate CBOM (base)
+        run: ./scripts/generate-cbom.sh base > cbom-baseline.json
+      - name: Generate CBOM (head)
+        run: ./scripts/generate-cbom.sh . > cbom-current.json
+
+      - name: cbom-diff
+        id: cbom
+        uses: b6bs62fhys-jpg/cbom-diff@v0.2.0
+        with:
+          baseline: cbom-baseline.json
+          current: cbom-current.json
+          policy: bsi-tr-02102
+          fail-on-regression: "true"
+          fail-on-policy: "true"
+          fail-severity: high
+          min-score: "60"
+
+      - name: Post PR comment
+        if: ${{ always() && steps.cbom.outputs.markdown-file != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          MD_FILE: ${{ steps.cbom.outputs.markdown-file }}
+        run: |
+          gh pr comment "$PR" --edit-last --body-file "$MD_FILE" \
+            || gh pr comment "$PR" --body-file "$MD_FILE"

@@ -1,0 +1,41 @@
+{
+  "schema": "cbom-diff/policy/v1",
+  "name": "bsi-tr-02102",
+  "description": "BSI TR-02102-1/-2: RSA/DH/DSA >= 3000 bit, ECC >= 250 bit, no SHA-1, no ECB, CBC only with MAC, TLS >= 1.2, hybrid PQC key exchange and signatures.",
+  "references": [
+    "BSI TR-02102-1 Kryptographische Verfahren: Empfehlungen und Schlüssellängen",
+    "BSI TR-02102-2 Verwendung von Transport Layer Security (TLS)"
+  ],
+  "classification": true,
+  "min_key_sizes": {
+    "RSA": 3000,
+    "DH": 3000,
+    "DSA": 3000,
+    "ECC": 250
+  },
+  "flag_unknown_key_size": true,
+  "forbidden_modes": [
+    "ECB"
+  ],
+  "forbidden_paddings": [
+    "PKCS1V15"
+  ],
+  "cbc_requires_mac": true,
+  "require_hybrid": [
+    "key-exchange",
+    "signature"
+  ],
+  "hybrid_exempt": [
+    "SLH-DSA*",
+    "SPHINCS*",
+    "XMSS*",
+    "LMS*",
+    "HSS*"
+  ],
+  "min_tls_version": "1.2",
+  "tls_require_pqc_group": true,
+  "severity_overrides": {
+    "CBOM-TLS-NO-PQC-GROUP": "high"
+  },
+  "remediation_profile": "bsi"
+}

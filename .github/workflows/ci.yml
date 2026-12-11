@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: pytest (${{ matrix.os }}, py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package with test extras
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+
+      - name: Run pytest
+        run: python -m pytest -v
+
+      - name: CLI smoke test
+        shell: bash
+        run: |
+          set -u
+          B=tests/fixtures/baseline.json
+          C=tests/fixtures/current.json
+          EB=tests/fixtures/enterprise_baseline.json
+          EC=tests/fixtures/enterprise_current.json
+          expect() { local want=$1; shift; set +e; "$@" > /dev/null; local rc=$?; set -e
+                     [ "$rc" -eq "$want" ] || { echo "expected exit $want, got $rc: $*"; exit 1; }; }
+
+          cbom-diff --version
+          cbom-diff --list-policies
+
+          # every format with every built-in profile
+          for policy in default bsi-tr-02102 nist-cnsa-2.0; do
+            for fmt in text json sarif markdown; do
+              expect 0 cbom-diff "$EB" "$EC" --policy "$policy" --format "$fmt" --reference-date 2026-12-11
+            done
+          done
+          expect 0 cbom-diff "$EB" "$EC" --policy-file examples/policies/custom-example.json
+
+          # JSON and SARIF are well-formed
+          cbom-diff "$EB" "$EC" --format json | python -c "import json,sys; d=json.load(sys.stdin); assert d['schema_version']=='2.0', d"
+          cbom-diff "$EB" "$EC" --format sarif | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='2.1.0' and d['runs'][0]['results']"
+
+          # exit codes
+          expect 1 cbom-diff "$B" "$C" --fail-on-regression
+          expect 0 cbom-diff "$B" "$C" --fail-on-broken
+          expect 1 cbom-diff "$EB" "$EC" --policy bsi-tr-02102 --fail-on-policy --fail-severity high
+          expect 1 cbom-diff "$EB" "$EC" --min-score 99
+          expect 1 cbom-diff "$EC" "$EB" --fail-on-score-drop
+          expect 2 cbom-diff does-not-exist.json "$C"
+          expect 2 cbom-diff "$B"
+          expect 2 cbom-diff "$B" "$C" --policy custom
+          echo "smoke test passed"
+
+  action:
+    name: composite action (self-test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run action on fixtures
+        id: cbom
+        uses: ./
+        with:
+          baseline: tests/fixtures/enterprise_baseline.json
+          current: tests/fixtures/enterprise_current.json
+          policy: bsi-tr-02102
+          fail-on-regression: "false"
+          upload-sarif: "false"
+
+      - name: Check outputs
+        shell: bash
+        env:
+          RC: ${{ steps.cbom.outputs.exit-code }}
+          SCORE: ${{ steps.cbom.outputs.score }}
+          SARIF: ${{ steps.cbom.outputs.sarif-file }}
+        run: |
+          test "$RC" = "0"
+          test -n "$SCORE"
+          test -s "$SARIF"
+          echo "score=$SCORE"

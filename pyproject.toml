@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cbom-diff"
+version = "0.2.0"
+description = "CBOM diff & policy engine: PQC readiness, BSI TR-02102 / CNSA 2.0 compliance, quantum-readiness score, SARIF and PR reports for CycloneDX 1.6/1.7."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["cbom", "cyclonedx", "post-quantum", "pqc", "cryptography", "sbom", "sarif", "bsi", "cnsa"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security :: Cryptography",
+]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+cbom-diff = "cbom_diff.cli:main"
+
+[tool.setuptools]
+packages = ["cbom_diff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

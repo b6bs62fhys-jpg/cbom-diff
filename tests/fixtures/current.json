@@ -1,0 +1,49 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 2,
+  "metadata": {"component": {"type": "application", "name": "demo-service"}},
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-2048@1.2.840.113549.1.1.1",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {"primitive": "pke", "parameterSetIdentifier": "2048"},
+        "oid": "1.2.840.113549.1.1.1"
+      },
+      "evidence": {"occurrences": [{"location": "src/auth/tokens.py", "line": 42}]}
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/aes-256-gcm",
+      "name": "AES-256-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {"primitive": "ae", "parameterSetIdentifier": "256", "mode": "gcm"}
+      },
+      "evidence": {"occurrences": [{"location": "src/storage/encrypt.py"}]}
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ml-kem-768",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {"primitive": "kem", "parameterSetIdentifier": "768"}
+      },
+      "evidence": {"occurrences": [{"location": "src/tls/handshake.py"}]}
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdsa-p256",
+      "name": "ECDSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {"primitive": "signature", "curve": "secp256r1"}
+      },
+      "evidence": {"occurrences": [{"location": "src/auth/jwt.py"}]}
+    }
+  ]
+}

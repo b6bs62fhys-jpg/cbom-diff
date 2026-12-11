@@ -1,0 +1,46 @@
+{
+  "schema": "cbom-diff/policy/v1",
+  "extends": "default",
+  "name": "acme-corp-2027",
+  "description": "Example company policy: hybrid key exchange mandatory, no RSA below 3072 bit, no SHA-1/MD5 anywhere.",
+  "references": [
+    "ACME Crypto Standard v3.2"
+  ],
+  "min_key_sizes": {
+    "RSA": 3072,
+    "DH": 3072,
+    "ECC": 256
+  },
+  "require_hybrid": [
+    "key-exchange",
+    "X25519",
+    "ECDH*"
+  ],
+  "forbidden": [
+    {
+      "pattern": "*SHA1*",
+      "severity": "critical",
+      "reason": "SHA-1 banned since 2017"
+    },
+    {
+      "pattern": "*MD5*",
+      "severity": "critical",
+      "reason": "MD5 banned"
+    },
+    {
+      "pattern": "*3DES*",
+      "severity": "high",
+      "reason": "Sweet32"
+    },
+    {
+      "pattern": "RC4*",
+      "severity": "critical"
+    }
+  ],
+  "cbc_requires_mac": true,
+  "ignore_implemented_only": true,
+  "severity_overrides": {
+    "CBOM-QV-ALG": "low",
+    "CBOM-TLS-NO-PQC-GROUP": "high"
+  }
+}
